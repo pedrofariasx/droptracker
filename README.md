@@ -29,13 +29,23 @@ Em `customer`, `total_eventos` e `ultimo_evento` se referem apenas aos eventos v
 
 Se o rastreio identificar o Brasil como destino e informar uma cidade entre colchetes em um evento de triagem, distribuição ou saída para entrega no destino, `customer` inclui apenas esse prefixo, como `[Nova Serrana] Pacote no centro de distribuição local`. Se faltar o destino ou a cidade, a descrição permanece sem local.
 
+### CORS
+
+Para permitir que um frontend de outra origem consulte a API pelo navegador, defina no `.env`:
+
+```dotenv
+CORS_ALLOWED_ORIGINS=http://localhost:3000,https://app.example.com
+```
+
+Use origens completas, com protocolo e porta quando aplicável, sem barra final. O valor vazio desativa CORS. Apenas origens listadas recebem permissão para `GET`; não há suporte a credenciais. CORS não substitui autenticação.
+
 ### Docker Compose
 
 ```sh
 docker compose up --build
 ```
 
-A imagem final roda sem privilégios de root. O Compose publica a API em `127.0.0.1:18080` por padrão. Para trocar a porta local, defina `HOST_PORT` no `.env`.
+O `docker-compose.yml` usa a configuração do `.env`. A imagem final roda sem privilégios de root. O Compose publica a API em `127.0.0.1:18080` por padrão. Para trocar a porta local, defina `HOST_PORT` no `.env`.
 
 ## Resposta
 

@@ -26,6 +26,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	origins, _, err := envSetting(os.LookupEnv, ".env", "CORS_ALLOWED_ORIGINS")
+	if err != nil {
+		return err
+	}
 	client := &http.Client{
 		Timeout:       15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -34,8 +38,12 @@ func run() error {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
+	handler, err := withCORS(routes(cainiaoLookup(client, trackingEndpoint, mode)), origins)
+	if err != nil {
+		return err
+	}
 	server := &http.Server{
-		Addr: addr, Handler: routes(cainiaoLookup(client, trackingEndpoint, mode)),
+		Addr: addr, Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second,
 		IdleTimeout: time.Minute,
 	}
@@ -44,19 +52,9 @@ func run() error {
 }
 
 func loadStatusMode(getenv func(string) (string, bool), path string) (string, error) {
-	mode, set := getenv("STATUS_MODE")
-	if !set {
-		data, err := os.ReadFile(path)
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			return "", fmt.Errorf("ler %s: %w", path, err)
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			key, value, ok := strings.Cut(line, "=")
-			if ok && strings.TrimSpace(key) == "STATUS_MODE" {
-				mode = strings.TrimSpace(value)
-				set = true
-			}
-		}
+	mode, set, err := envSetting(getenv, path, "STATUS_MODE")
+	if err != nil {
+		return "", err
 	}
 	if !set {
 		return "standard", nil
@@ -67,6 +65,25 @@ func loadStatusMode(getenv func(string) (string, bool), path string) (string, er
 	default:
 		return "", errors.New("STATUS_MODE deve ser standard ou customer")
 	}
+}
+
+func envSetting(getenv func(string) (string, bool), path, name string) (string, bool, error) {
+	if value, ok := getenv(name); ok {
+		return strings.TrimSpace(value), true, nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", false, fmt.Errorf("ler %s: %w", path, err)
+	}
+	var value string
+	var set bool
+	for _, line := range strings.Split(string(data), "\n") {
+		key, raw, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(key) == name {
+			value, set = strings.TrimSpace(raw), true
+		}
+	}
+	return value, set, nil
 }
 
 func routes(lookup func(context.Context, string) (json.RawMessage, error)) http.Handler {

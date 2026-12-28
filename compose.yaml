@@ -1,0 +1,7 @@
+services:
+  droptracker:
+    build: .
+    environment:
+      STATUS_MODE: ${STATUS_MODE:-standard}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-18080}:8080"

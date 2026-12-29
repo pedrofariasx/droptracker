@@ -1,88 +1,125 @@
-# Droptracker
+<p align="center">
+  <img src="assets/droptracker-logo.png" alt="Logo do DropTracker" width="640">
+</p>
 
-API de rastreio em Go, sem navegador, cookies ou dependências externas. O Droptracker entrega um contrato próprio em português: status padronizado, transportadora de destino, último evento e histórico ordenado e sem duplicatas.
+# DropTracker | API de rastreio de encomendas em Go
 
-## Executar
+O **DropTracker** é uma API REST para rastrear pedidos de e-commerce por código de rastreio. A resposta é em JSON, com status padronizados em português do Brasil, último evento e histórico de entrega. Rode com Go ou Docker Compose no seu próprio servidor.
+
+> **English:** Self-hosted package tracking API written in Go, with Brazilian Portuguese shipment statuses, a normalized delivery timeline, and Docker Compose support.
+
+[Início rápido](#início-rápido) · [Referência da API](#referência-da-api) · [Configuração](#configuração) · [Deploy com HTTPS](#deploy-com-https)
+
+## Por que usar o DropTracker?
+
+- **Integre uma vez:** consuma um formato JSON próprio, sem interpretar o esquema bruto do provedor de rastreio.
+- **Mostre o que importa ao cliente:** escolha entre o histórico completo e uma linha do tempo de preparação, envio e entrega, com cidades brasileiras quando identificadas em etapas no destino.
+- **Compare datas sem lidar com fusos:** os eventos são ordenados do mais recente ao mais antigo, sem duplicatas, com datas em UTC no formato RFC 3339.
+- **Hospede onde preferir:** use Go ou Docker Compose. A consulta não precisa de navegador, cookies ou dependências externas de Go.
+
+## Início rápido
+
+### Docker Compose
+
+```sh
+git clone https://github.com/pedrofariasx/droptracker.git
+cd droptracker
+docker compose up --build
+```
+
+### Go
+
+Com Go 1.22 ou superior, execute na raiz do projeto:
 
 ```sh
 ADDR=127.0.0.1:18080 go run .
 ```
 
-Em outro terminal:
+Nos dois exemplos, a API fica em `http://127.0.0.1:18080`. Em outro terminal, substitua `SEU-CODIGO` por um código de rastreio válido:
 
 ```sh
-curl -i "http://127.0.0.1:18080/rastreio/${CODIGO_DE_RASTREIO}"
+curl -i http://127.0.0.1:18080/rastreio/SEU-CODIGO
 ```
 
-Sem `ADDR`, o serviço escuta em `127.0.0.1:8080`. Não há autenticação para exposição pública.
+## Referência da API
 
-### Modo de rastreio
+### `GET /rastreio/{codigo}`
 
-Use `.env.example` como modelo para o `.env` local. Defina `STATUS_MODE` e reinicie o serviço. A variável de ambiente do processo, se definida, tem prioridade sobre o arquivo.
+Aceita de 5 a 50 caracteres: letras, números e hífens, começando por uma letra ou número. A comparação do código não diferencia maiúsculas de minúsculas. A rota responde em JSON com `Content-Language` conforme o idioma configurado e `Cache-Control: no-store`. Não há página inicial em `/`.
 
-| Valor | Comportamento |
-| --- | --- |
-| `standard` (padrão) | Exibe o histórico completo normalizado e os dados disponíveis da rota e da transportadora. |
-| `customer` | Exibe marcos confirmados de preparação, embalagem, envio, recebimento pela transportadora, triagem, distribuição, atualização de entrega, saída para entrega e entrega. Omite países, alfândega, transferências internacionais, nomes de transportadoras e códigos internos. |
-
-Em `customer`, `total_eventos` e `ultimo_evento` se referem apenas aos eventos visíveis. Se nenhum marco estiver disponível, o histórico fica vazio. O modo não altera o status confirmado nem afirma que o envio é nacional. Não substitui informações obrigatórias sobre o envio.
-
-Se o rastreio identificar o Brasil como destino e informar uma cidade entre colchetes em um evento de triagem, distribuição ou saída para entrega no destino, `customer` inclui apenas esse prefixo, como `[Nova Serrana] Pacote no centro de distribuição local`. Se faltar o destino ou a cidade, a descrição permanece sem local.
-
-### CORS
-
-Para permitir que um frontend de outra origem consulte a API pelo navegador, defina no `.env`:
-
-```dotenv
-CORS_ALLOWED_ORIGINS=http://localhost:3000,https://app.example.com
-```
-
-Use origens completas, com protocolo e porta quando aplicável, sem barra final. O valor vazio desativa CORS. Apenas origens listadas recebem permissão para `GET`; não há suporte a credenciais. CORS não substitui autenticação.
-
-### Docker Compose
-
-```sh
-docker compose up --build
-```
-
-O `docker-compose.yml` usa a configuração do `.env`. A imagem final roda sem privilégios de root. O Compose publica a API em `127.0.0.1:18080` por padrão. Para trocar a porta local, defina `HOST_PORT` no `.env`.
-
-## Resposta
-
-A rota `GET /rastreio/{codigo}` responde com `Content-Language: pt-BR` e substitui o JSON bruto anterior. O serviço solicita textos em `pt-BR` e preserva o texto original do evento quando o provedor não fornece uma descrição localizada. Exemplo resumido de formato:
+Exemplo fictício no modo `customer`:
 
 ```json
 {
   "codigo": "EXEMPLO-001",
-  "status": "entregue",
-  "descricao_status": "Entregue",
-  "origem": "China",
-  "destino": "Brasil",
-  "transportadora_destino": "J&T Express",
+  "status": "em_transito",
+  "descricao_status": "Pedido em trânsito",
   "ultimo_evento": {
-    "data_hora": "2026-12-23T20:16:34Z",
-    "codigo_evento": "GTMS_SIGNED",
-    "descricao": "Pacote entregue"
+    "data_hora": "2026-12-23T07:50:54Z",
+    "descricao": "[Nova Serrana] Pacote no centro de distribuição local"
   },
   "total_eventos": 1,
   "eventos": [
     {
-      "data_hora": "2026-12-23T20:16:34Z",
-      "codigo_evento": "GTMS_SIGNED",
-      "descricao": "Pacote entregue"
+      "data_hora": "2026-12-23T07:50:54Z",
+      "descricao": "[Nova Serrana] Pacote no centro de distribuição local"
     }
   ]
 }
 ```
 
-O histórico é ordenado do mais recente ao mais antigo, com datas em UTC (RFC 3339). Eventos sem data aparecem no final, com `data_hora: null`. Duplicatas são identificadas por data, código e descrição. Os possíveis status são `entregue`, `saiu_para_entrega`, `em_transito`, `falha_na_entrega`, `coletado`, `ocorrencia`, `sem_informacoes` e `desconhecido`. Quando não há status nem eventos, a rota retorna `200` com `sem_informacoes`, `eventos: []` e `ultimo_evento: null`.
+Os status possíveis são `coletado`, `em_transito`, `saiu_para_entrega`, `entregue`, `falha_na_entrega`, `ocorrencia`, `sem_informacoes` e `desconhecido`. Se não houver status nem eventos disponíveis, a API retorna `200`, com `status: "sem_informacoes"`, `eventos: []` e `ultimo_evento: null`. Eventos sem data aparecem no final com `data_hora: null`.
 
 | HTTP | Significado |
 | --- | --- |
-| 200 | Resumo e histórico de rastreio normalizados |
-| 400 | Código de rastreio inválido |
-| 429 | O serviço de rastreio limitou as consultas |
-| 502 | O serviço de rastreio falhou ou retornou resposta inesperada |
-| 504 | O serviço de rastreio excedeu o timeout de 15 segundos |
+| `200` | Resumo e histórico de rastreio, inclusive quando não há eventos |
+| `400` | Código de rastreio inválido |
+| `429` | O provedor atingiu o limite de consultas |
+| `502` | O provedor falhou ou retornou uma resposta inesperada |
+| `504` | O provedor não respondeu dentro de 15 segundos |
 
-Teste local: `go test -race ./...`.
+## Configuração
+
+Use [`.env.example`](.env.example) como referência para o `.env` local. Variáveis do processo têm prioridade sobre o arquivo. Depois de alterar a configuração, reinicie a API ou rode `docker compose up -d` para aplicar as mudanças ao serviço.
+
+| Variável | Padrão | Para que serve |
+| --- | --- | --- |
+| `STATUS_MODE` | `standard` | Seleciona o histórico completo (`standard`) ou a visão do cliente (`customer`) |
+| `TRACKING_LANGUAGE` | `pt-BR` | Seleciona português do Brasil (`pt-BR`) ou inglês dos EUA (`en-US`) |
+| `CORS_ALLOWED_ORIGINS` | vazio | Lista de origens do frontend, separadas por vírgula |
+| `HOST_PORT` | `18080` | Porta local publicada pelo Docker Compose |
+| `ADDR` | `127.0.0.1:8080` | Endereço de escuta para `go run .`; no Compose, o contêiner usa `0.0.0.0:8080` |
+
+Para responder em inglês, defina `TRACKING_LANGUAGE=en-US` no `.env`. O idioma altera as mensagens de erro, os rótulos de `customer` e o idioma solicitado ao provedor. Os nomes dos campos e os identificadores de status (como `entregue`) permanecem iguais. O modo `standard` pode manter o texto original se não houver tradução disponível no provedor.
+
+### Histórico completo e visão do cliente
+
+| Modo | O que aparece |
+| --- | --- |
+| `standard` | Histórico completo normalizado, com `origem`, `destino`, `transportadora_destino` e `codigo_evento` quando disponíveis. |
+| `customer` | Marcos confirmados de preparação, embalagem, envio, triagem e entrega, com linguagem simples. Omite países, alfândega, etapas internacionais, nomes de transportadoras e códigos internos. |
+
+No modo `customer`, a cidade só aparece se o rastreio indicar o Brasil como destino e identificar o local em uma etapa de triagem, distribuição ou saída para entrega no destino. `total_eventos` e `ultimo_evento` consideram somente os eventos exibidos. Esse modo não altera os fatos da entrega nem substitui informações obrigatórias sobre o envio.
+
+### CORS para frontends
+
+```dotenv
+STATUS_MODE=customer
+CORS_ALLOWED_ORIGINS=http://localhost:3000,https://app.example.com
+```
+
+Liste as origens exatas do **frontend**, incluindo protocolo e porta quando aplicável, sem barra final. O valor vazio desativa CORS; não há suporte a credenciais. CORS não impede consultas diretas à API nem substitui autenticação.
+
+## Deploy com HTTPS
+
+Para hospedar no EasyPanel ou atrás de outro proxy reverso, use o [Dockerfile](Dockerfile) e encaminhe o domínio público por HTTPS para o contêiner por **HTTP na porta `8080`**. A porta `18080` é apenas a publicação local do [Docker Compose](docker-compose.yml).
+
+O serviço depende da disponibilidade do provedor de rastreio e não oferece autenticação própria. Se precisar restringir o acesso, configure autenticação e limites de requisição no proxy antes de expor a API.
+
+## Desenvolvimento
+
+```sh
+go test -race ./...
+go vet ./...
+docker compose config -q
+```

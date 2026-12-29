@@ -15,13 +15,12 @@ import (
 )
 
 const trackingEndpoint = "https://global.cainiao.com/global/detail.json"
-const trackingLocale = "pt-BR"
 
 var errLimited = errors.New("Cainiao rate limited the request")
 
-func cainiaoLookup(client *http.Client, endpoint, mode string) func(context.Context, string) (json.RawMessage, error) {
+func cainiaoLookup(client *http.Client, endpoint, mode string, locale language) func(context.Context, string) (json.RawMessage, error) {
 	return func(ctx context.Context, code string) (json.RawMessage, error) {
-		query := url.Values{"mailNos": {code}, "lang": {trackingLocale}, "language": {trackingLocale}}
+		query := url.Values{"mailNos": {code}, "lang": {string(locale)}, "language": {string(locale)}}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil)
 		if err != nil {
 			return nil, err
@@ -63,7 +62,7 @@ func cainiaoLookup(client *http.Client, endpoint, mode string) func(context.Cont
 		}
 		resultSummary := item.normalize(code)
 		if mode == "customer" {
-			resultSummary = resultSummary.customerView()
+			resultSummary = resultSummary.customerView(locale)
 		}
 		return json.Marshal(resultSummary)
 	}

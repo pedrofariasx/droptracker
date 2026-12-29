@@ -38,7 +38,7 @@ func TestCainiaoLookup(t *testing.T) {
 			}))
 			defer upstream.Close()
 			res := httptest.NewRecorder()
-			routes(cainiaoLookup(upstream.Client(), upstream.URL+"/global/detail.json", "standard")).ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/rastreio/"+code, nil))
+			routes(cainiaoLookup(upstream.Client(), upstream.URL+"/global/detail.json", "standard", portuguese), portuguese).ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/rastreio/"+code, nil))
 			if res.Code != tc.want {
 				t.Fatalf("status=%d body=%q; want status %d", res.Code, res.Body.String(), tc.want)
 			}
@@ -52,13 +52,56 @@ func TestCainiaoLookup(t *testing.T) {
 	}
 }
 
+func TestEnglishTracking(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if q.Get("lang") != "en-US" || q.Get("language") != "en-US" {
+			t.Errorf("unexpected language parameters: %v", q)
+		}
+		_, _ = w.Write([]byte(`{"success":true,"module":[{"mailNo":"EXEMPLO-001","status":"DELIVERED","detailList":[{"actionCode":"GTMS_SIGNED","time":1798017393000}]}]}`))
+	}))
+	defer upstream.Close()
+	h := routes(cainiaoLookup(upstream.Client(), upstream.URL, "customer", english), english)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/rastreio/EXEMPLO-001", nil))
+	var got trackingSummary
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != 200 || w.Header().Get("Content-Language") != "en-US" || got.Status != "entregue" || got.Description != "Order delivered" || got.Latest == nil || got.Latest.Description != "Order delivered" {
+		t.Fatalf("unexpected English response: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/rastreio/X", nil))
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "invalid tracking code") {
+		t.Fatalf("unexpected English error: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestLoadLocale(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".env")
+	noEnv := func(string) (string, bool) { return "", false }
+	if got, err := loadLocale(noEnv, path); got != portuguese || err != nil {
+		t.Fatalf("default language = %q, %v", got, err)
+	}
+	if err := os.WriteFile(path, []byte("TRACKING_LANGUAGE=en-US\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := loadLocale(noEnv, path); got != english || err != nil {
+		t.Fatalf("file language = %q, %v", got, err)
+	}
+	if got, err := loadLocale(func(string) (string, bool) { return "pt-BR", true }, path); got != portuguese || err != nil {
+		t.Fatalf("environment language = %q, %v", got, err)
+	}
+	if _, err := loadLocale(func(string) (string, bool) { return "xx-XX", true }, path); err == nil {
+		t.Fatal("unsupported language was accepted")
+	}
+}
+
 func TestCustomerTracking(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"success":true,"module":[{"mailNo":"TEST123","status":"DELIVERED","statusDesc":"Entrega internacional","originCountry":"China","destCountry":"Brasil","destCpInfo":{"cpName":"Transportadora"},"latestTrace":{"actionCode":"CC_IM_SUCCESS","time":1798017394000,"standerdDesc":"Liberado pela alfândega"},"detailList":[{"actionCode":"GTMS_SIGNED","time":1798017393000,"standerdDesc":"Pacote internacional entregue"},{"actionCode":"GTMS_SIGNED","time":1798017393000,"desc":"Outro texto"},{"actionCode":"CC_EX_SUCCESS","time":1798017392000,"desc":"Exportação"}]}]}`))
 	}))
 	defer upstream.Close()
 	res := httptest.NewRecorder()
-	routes(cainiaoLookup(upstream.Client(), upstream.URL, "customer")).ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/rastreio/TEST123", nil))
+	routes(cainiaoLookup(upstream.Client(), upstream.URL, "customer", portuguese), portuguese).ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/rastreio/TEST123", nil))
 	var got trackingSummary
 	if err := json.Unmarshal(res.Body.Bytes(), &got); err != nil || res.Code != 200 || got.Status != "entregue" || got.Total != 1 || got.Latest == nil || got.Latest.Description != "Pedido entregue" {
 		t.Fatalf("unexpected customer response: %s", res.Body.String())
@@ -88,7 +131,7 @@ func TestCustomerDetailedTimeline(t *testing.T) {
 		"Pedido recebido pela transportadora", "Informações de entrega atualizadas", "Pedido enviado",
 		"Pedido embalado e pronto para envio", "Pedido recebido para preparação",
 	}
-	got := shipment.normalize("TEST123").customerView()
+	got := shipment.normalize("TEST123").customerView(portuguese)
 	if got.Total != len(want) || got.Latest == nil || got.Latest.Description != want[0] {
 		t.Fatalf("unexpected customer timeline: %+v", got)
 	}
@@ -112,7 +155,7 @@ func TestCustomerDestinationCity(t *testing.T) {
 		{"malformed prefix", "Brasil", "GTMS_DO_ARRIVE", "[Nova Serrana/China] Texto original", "Pacote no centro de distribuição local"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			view := (trackingSummary{Destination: tc.destination, Events: []event{{Action: tc.action, Description: tc.input}}}).customerView()
+			view := (trackingSummary{Destination: tc.destination, Events: []event{{Action: tc.action, Description: tc.input}}}).customerView(portuguese)
 			if tc.want == "" {
 				if view.Total != 0 || view.Latest != nil {
 					t.Fatalf("unexpected events: %+v", view.Events)
@@ -174,7 +217,7 @@ func TestTrackingRoute(t *testing.T) {
 					t.Fatalf("unexpected lookup: %q", code)
 				}
 				return json.RawMessage(`{"success":true,"module":[]}`), tc.err
-			})
+			}, portuguese)
 			res := httptest.NewRecorder()
 			handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, tc.path, nil))
 			if res.Code != tc.want || !json.Valid(res.Body.Bytes()) || res.Header().Get("Cache-Control") != "no-store" {

@@ -4,5 +4,6 @@ services:
     environment:
       STATUS_MODE: ${STATUS_MODE:-standard}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS-}
+      TRACKING_LANGUAGE: ${TRACKING_LANGUAGE-pt-BR}
     ports:
       - "127.0.0.1:${HOST_PORT:-18080}:8080"

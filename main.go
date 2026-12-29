@@ -30,15 +30,22 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	locale, err := loadLocale(os.LookupEnv, ".env")
+	if err != nil {
+		return err
+	}
 	client := &http.Client{
 		Timeout:       15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	addr := os.Getenv("ADDR")
+	addr, _, err := envSetting(os.LookupEnv, ".env", "ADDR")
+	if err != nil {
+		return err
+	}
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	handler, err := withCORS(routes(cainiaoLookup(client, trackingEndpoint, mode)), origins)
+	handler, err := withCORS(routes(cainiaoLookup(client, trackingEndpoint, mode, locale), locale), origins)
 	if err != nil {
 		return err
 	}
@@ -86,11 +93,41 @@ func envSetting(getenv func(string) (string, bool), path, name string) (string, 
 	return value, set, nil
 }
 
-func routes(lookup func(context.Context, string) (json.RawMessage, error)) http.Handler {
+type language string
+
+const (
+	portuguese language = "pt-BR"
+	english    language = "en-US"
+)
+
+func loadLocale(getenv func(string) (string, bool), path string) (language, error) {
+	value, set, err := envSetting(getenv, path, "TRACKING_LANGUAGE")
+	if err != nil {
+		return "", err
+	}
+	if !set {
+		return portuguese, nil
+	}
+	switch language(value) {
+	case portuguese, english:
+		return language(value), nil
+	default:
+		return "", errors.New("TRACKING_LANGUAGE deve ser pt-BR ou en-US")
+	}
+}
+
+func (l language) text(pt, en string) string {
+	if l == english {
+		return en
+	}
+	return pt
+}
+
+func routes(lookup func(context.Context, string) (json.RawMessage, error), locale language) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /rastreio/{codigo}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.Header().Set("Content-Language", trackingLocale)
+		w.Header().Set("Content-Language", string(locale))
 		w.Header().Set("Cache-Control", "no-store")
 		fail := func(status int, message string) {
 			w.WriteHeader(status)
@@ -98,12 +135,12 @@ func routes(lookup func(context.Context, string) (json.RawMessage, error)) http.
 		}
 		if r.Method == http.MethodHead {
 			w.Header().Set("Allow", http.MethodGet)
-			fail(http.StatusMethodNotAllowed, "use GET para consultar")
+			fail(http.StatusMethodNotAllowed, locale.text("use GET para consultar", "use GET to look up a shipment"))
 			return
 		}
 		code := strings.ToUpper(r.PathValue("codigo"))
 		if !trackingCode.MatchString(code) {
-			fail(http.StatusBadRequest, "código de rastreio inválido")
+			fail(http.StatusBadRequest, locale.text("código de rastreio inválido", "invalid tracking code"))
 			return
 		}
 		result, err := lookup(r.Context(), code)
@@ -111,12 +148,12 @@ func routes(lookup func(context.Context, string) (json.RawMessage, error)) http.
 		case errors.Is(err, context.Canceled):
 			return
 		case errors.Is(err, context.DeadlineExceeded):
-			fail(http.StatusGatewayTimeout, "Cainiao não concluiu a consulta a tempo")
+			fail(http.StatusGatewayTimeout, locale.text("o serviço de rastreio não respondeu a tempo", "the tracking service did not respond in time"))
 		case errors.Is(err, errLimited):
-			fail(http.StatusTooManyRequests, "Cainiao limitou as consultas")
+			fail(http.StatusTooManyRequests, locale.text("o serviço de rastreio limitou as consultas", "the tracking service rate limit was reached"))
 		case err != nil:
 			log.Printf("falha na consulta: %s", strings.ReplaceAll(err.Error(), code, "[codigo]"))
-			fail(http.StatusBadGateway, "Cainiao indisponível ou resposta inesperada")
+			fail(http.StatusBadGateway, locale.text("serviço de rastreio indisponível ou resposta inesperada", "tracking service unavailable or unexpected response"))
 		default:
 			_, _ = w.Write(result)
 		}

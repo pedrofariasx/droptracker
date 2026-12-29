@@ -5,27 +5,27 @@ import (
 	"unicode"
 )
 
-func (s trackingSummary) customerView() trackingSummary {
+func (s trackingSummary) customerView(locale language) trackingSummary {
 	view := trackingSummary{Code: s.Code, Status: s.Status, Events: make([]event, 0)}
 	destination := strings.ToLower(strings.TrimSpace(s.Destination))
 	destinationBrazil := destination == "brasil" || destination == "brazil" || destination == "br"
 	switch s.Status {
 	case "entregue":
-		view.Description = "Pedido entregue"
+		view.Description = locale.text("Pedido entregue", "Order delivered")
 	case "saiu_para_entrega":
-		view.Description = "Pedido saiu para entrega"
+		view.Description = locale.text("Pedido saiu para entrega", "Order out for delivery")
 	case "em_transito":
-		view.Description = "Pedido em trânsito"
+		view.Description = locale.text("Pedido em trânsito", "Order in transit")
 	case "coletado":
-		view.Description = "Pedido coletado pela transportadora"
+		view.Description = locale.text("Pedido coletado pela transportadora", "Order picked up by the carrier")
 	case "falha_na_entrega":
-		view.Description = "Não foi possível concluir a entrega"
+		view.Description = locale.text("Não foi possível concluir a entrega", "Delivery could not be completed")
 	case "ocorrencia":
-		view.Description = "Há uma ocorrência no transporte"
+		view.Description = locale.text("Há uma ocorrência no transporte", "There is a shipment issue")
 	case "sem_informacoes":
-		view.Description = "Ainda não há informações de rastreio"
+		view.Description = locale.text("Ainda não há informações de rastreio", "Tracking information is not available yet")
 	default:
-		view.Description = "Etapa de entrega não informada"
+		view.Description = locale.text("Etapa de entrega não informada", "Delivery stage not reported")
 	}
 	for _, e := range s.Events {
 		// Only confirmed customer-facing milestones, never provider text or routing codes.
@@ -33,29 +33,29 @@ func (s trackingSummary) customerView() trackingSummary {
 		var destinationEvent bool
 		switch e.Action {
 		case "GWMS_ACCEPT":
-			description = "Pedido recebido para preparação"
+			description = locale.text("Pedido recebido para preparação", "Order received for preparation")
 		case "GWMS_PACKAGE":
-			description = "Pedido embalado e pronto para envio"
+			description = locale.text("Pedido embalado e pronto para envio", "Order packed and ready to ship")
 		case "GWMS_OUTBOUND":
-			description = "Pedido enviado"
+			description = locale.text("Pedido enviado", "Order shipped")
 		case "GTMS_ACCEPT":
-			description = "Pedido recebido pela transportadora"
+			description = locale.text("Pedido recebido pela transportadora", "Order received by the carrier")
 		case "GTMS_SC_ARRIVE":
-			description = "Pedido chegou a um centro de triagem"
+			description = locale.text("Pedido chegou a um centro de triagem", "Order arrived at a sorting center")
 			destinationEvent = true
 		case "GTMS_SC_DEPART":
-			description = "Pedido saiu de um centro de triagem"
+			description = locale.text("Pedido saiu de um centro de triagem", "Order left a sorting center")
 			destinationEvent = true
 		case "GTMS_DO_ARRIVE":
-			description = "Pacote no centro de distribuição local"
+			description = locale.text("Pacote no centro de distribuição local", "Package at the local distribution center")
 			destinationEvent = true
 		case "GTMS_ORDER_INFO_UPDATE":
-			description = "Informações de entrega atualizadas"
+			description = locale.text("Informações de entrega atualizadas", "Delivery information updated")
 		case "GTMS_DO_DEPART":
-			description = "Pedido saiu para entrega"
+			description = locale.text("Pedido saiu para entrega", "Order out for delivery")
 			destinationEvent = true
 		case "GTMS_SIGNED":
-			description = "Pedido entregue"
+			description = locale.text("Pedido entregue", "Order delivered")
 		default:
 			continue
 		}

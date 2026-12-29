@@ -4,9 +4,11 @@
 
 # DropTracker | API de rastreio de encomendas em Go
 
-O **DropTracker** é uma API REST para rastrear pedidos de e-commerce por código de rastreio. A resposta é em JSON, com status padronizados em português do Brasil, último evento e histórico de entrega. Rode com Go ou Docker Compose no seu próprio servidor.
+**Português (Brasil)** · [English](README.en.md)
 
-> **English:** Self-hosted package tracking API written in Go, with Brazilian Portuguese shipment statuses, a normalized delivery timeline, and Docker Compose support.
+O **DropTracker** é uma API REST para rastrear pedidos de e-commerce por código de rastreio. A resposta é em JSON, com status padronizados, último evento e histórico de entrega. Rode com Go ou Docker Compose no seu próprio servidor. Os textos saem em português do Brasil por padrão, com opção de inglês.
+
+O projeto nasceu para ajudar lojas que fazem **dropshipping** a integrar o rastreio de encomendas diretamente no próprio site. Assim, os clientes podem acompanhar o pedido em uma página da loja, sem precisar sair para consultar outro serviço de rastreio.
 
 [Início rápido](#início-rápido) · [Referência da API](#referência-da-api) · [Configuração](#configuração) · [Deploy com HTTPS](#deploy-com-https)
 
@@ -80,7 +82,7 @@ Os status possíveis são `coletado`, `em_transito`, `saiu_para_entrega`, `entre
 
 ## Configuração
 
-Use [`.env.example`](.env.example) como referência para o `.env` local. Variáveis do processo têm prioridade sobre o arquivo. Depois de alterar a configuração, reinicie a API ou rode `docker compose up -d` para aplicar as mudanças ao serviço.
+O `.env` é opcional. Use [`.env.example`](.env.example) como referência para definir apenas as variáveis que quiser alterar. Variáveis do processo têm prioridade sobre o arquivo. Depois de alterar a configuração, reinicie a API ou rode `docker compose up -d` para aplicar as mudanças ao serviço.
 
 | Variável | Padrão | Para que serve |
 | --- | --- | --- |

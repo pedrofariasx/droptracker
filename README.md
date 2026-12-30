@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/droptracker-logo.png" alt="Logo do DropTracker" width="640">
+  <img src="assets/droptracker-logo.png" alt="Logo do DropTracker" ">
 </p>
 
 # DropTracker | API de rastreio de encomendas em Go

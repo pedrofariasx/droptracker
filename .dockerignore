@@ -3,12 +3,15 @@
 !go.mod
 !go.sum
 !*.go
+!backend/
+!backend/**
 !admin/
 !admin/**
 !assets/
 !assets/droptracker-app.svg
-!assets/droptracker-escuro.svg
-!assets/droptracker-simbolo.svg
+!backend/assets/
+!backend/assets/droptracker-escuro.svg
+!backend/assets/droptracker-simbolo.svg
 admin/dist/
 admin/node_modules/
 admin/.env*

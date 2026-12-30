@@ -25,29 +25,29 @@ import (
 type lookupFunc func(context.Context, string) (json.RawMessage, error)
 
 type adminServer struct {
-	db                   *sql.DB
-	lookup               lookupFunc
-	origin, publicURL    string
-	assets, mode         string
-	locale               language
-	secure               bool
-	dummy                []byte
-	setupDigest          [32]byte
-	setupExpires         time.Time
-	queue                chan observation
-	done                 chan struct{}
-	dropped              atomic.Uint64
-	loginMu              sync.Mutex
-	loginWindow          time.Time
-	loginCount           int
-	smtpTestMu           sync.Mutex
-	smtpTestWindow       time.Time
-	smtpTestCount        int
-	mail                 *smtpConfig
-	sendTestMail         func(context.Context, string, string) error
-	watchInterval        time.Duration
-	stopWatch            context.CancelFunc
-	watchDone            chan struct{}
+	db                *sql.DB
+	lookup            lookupFunc
+	origin, publicURL string
+	assets, mode      string
+	locale            language
+	secure            bool
+	dummy             []byte
+	setupDigest       [32]byte
+	setupExpires      time.Time
+	queue             chan observation
+	done              chan struct{}
+	dropped           atomic.Uint64
+	loginMu           sync.Mutex
+	loginWindow       time.Time
+	loginCount        int
+	smtpTestMu        sync.Mutex
+	smtpTestWindow    time.Time
+	smtpTestCount     int
+	mail              *smtpConfig
+	sendTestMail      func(context.Context, string, string) error
+	watchInterval     time.Duration
+	stopWatch         context.CancelFunc
+	watchDone         chan struct{}
 }
 
 func (a *adminServer) publicBaseURL() string {

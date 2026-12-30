@@ -4,7 +4,7 @@
 
 O DropTracker original expõe `GET /rastreio/{codigo}` com `net/http`. A rota valida o código, consulta a Cainiao sob demanda, normaliza e deduplica eventos, e aplica o modo `standard` ou `customer`. Não havia inventário de remessas, contas, autenticação, persistência ou métricas históricas. A saída do processo continha mensagens pontuais de erro. Não existiam endpoints administrativos ou frontend.
 
-A SPA em `admin/` usa React, Vite, TypeScript, Tailwind, o componente Button no modelo de código local do shadcn/ui, React Router, TanStack Query e Table, Recharts, Lucide, React Hook Form, Zod e date-fns. O Go serve o build em `/admin/` e a API protegida em `/admin/api/`, na mesma origem. A API administrativa reutiliza o serviço de rastreio sem alterar a resposta pública. O SQLite embutido persiste contas, sessões, preferências, auditoria e observações, sem exigir PostgreSQL para uma única instância. Não compartilhe esse banco entre réplicas: uma instalação distribuída precisa de armazenamento e limites de acesso compartilhados.
+A SPA em `admin/` usa React, Vite, TypeScript, Tailwind, o componente Button no modelo de código local do shadcn/ui, React Router, TanStack Query e Table, Recharts, Lucide, React Hook Form, Zod e date-fns. Os fontes Go e testes ficam em `backend/`; o módulo (`go.mod`) permanece na raiz, e os comandos de execução apontam para `./backend`. O Go serve o build em `/admin/` e a API protegida em `/admin/api/`, na mesma origem. A API administrativa reutiliza o serviço de rastreio sem alterar a resposta pública. O SQLite embutido persiste contas, sessões, preferências, auditoria e observações, sem exigir PostgreSQL para uma única instância. Não compartilhe esse banco entre réplicas: uma instalação distribuída precisa de armazenamento e limites de acesso compartilhados.
 
 ## Executar
 
@@ -14,14 +14,14 @@ Na raiz, com Go 1.22+ e Node 22.12+:
 npm --prefix admin ci
 npm --prefix admin run build
 export ADMIN_ORIGIN=http://127.0.0.1:8080
-go run .
+go run ./backend
 ```
 
 Abra `http://127.0.0.1:8080/admin/`. Em um banco sem administradores, o painel exibe **Configurar primeiro administrador**. Use o código de uso único mostrado no terminal de inicialização para cadastrar nome, e-mail e senha (12 a 72 bytes). O código vale 30 minutos; reinicie o serviço se expirar. Após criar a conta, entre pela tela de login. Abra o painel somente a partir de uma origem de confiança e não compartilhe o código nem os logs privados do serviço.
 
 Sem `ADMIN_ORIGIN`, o painel, seu banco e a coleta ficam desabilitados. Para automação, `ADMIN_BOOTSTRAP_EMAIL` e `ADMIN_BOOTSTRAP_PASSWORD` podem ser definidos juntos para criar a primeira conta sem o formulário. O Go lê a senha somente do ambiente do processo; remova-a depois da criação. Se o banco já tiver contas, não é gerado código e as variáveis não alteram credenciais existentes.
 
-`ADMIN_DB` e `ADMIN_ASSETS` podem sobrescrever `data/admin.sqlite` e `admin/dist`. Para desenvolvimento com recarga automática, execute `npm --prefix admin run dev`, mantendo o Go na porta `8080` e definindo `ADMIN_ORIGIN=http://127.0.0.1:5173` no Go. Use sempre `127.0.0.1`, sem alternar com `localhost`.
+`ADMIN_DB` e `ADMIN_ASSETS` podem sobrescrever `data/admin.sqlite` e `admin/dist`. Para desenvolvimento com recarga automática, execute `npm --prefix admin run dev`, mantendo o Go na porta `8080` e definindo `ADMIN_ORIGIN=http://127.0.0.1:5173` no Go: `go run ./backend`. Use sempre `127.0.0.1`, sem alternar com `localhost`.
 
 Em produção, configure `ADMIN_ORIGIN=https://painel.example.com` com o domínio real e execute:
 
@@ -109,6 +109,7 @@ Para análise competitiva e prioridades de produto, consulte [Estratégia de pro
 ```sh
 go test -race ./...
 go vet ./...
+go build -o /tmp/droptracker ./backend/
 npm --prefix admin run build
 npm --prefix admin test
 docker compose config -q

@@ -3,16 +3,16 @@ WORKDIR /src/admin
 COPY admin/package*.json ./
 RUN npm ci
 COPY admin/ ./
-COPY assets/droptracker-app.svg assets/droptracker-escuro.svg assets/droptracker-simbolo.svg /src/assets/
+COPY assets/droptracker-app.svg /src/assets/
+COPY backend/assets/droptracker-escuro.svg backend/assets/droptracker-simbolo.svg /src/backend/assets/
 RUN npm run build
 
 FROM golang:1.25-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY *.go ./
-COPY assets/droptracker-simbolo.svg ./assets/droptracker-simbolo.svg
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/droptracker .
+COPY backend/ ./backend/
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/droptracker ./backend/
 RUN mkdir /out/data && chown 65532:65532 /out/data && chmod 700 /out/data
 
 FROM scratch

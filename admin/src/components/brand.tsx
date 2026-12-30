@@ -1,5 +1,5 @@
-import wordmark from '../../../assets/droptracker-escuro.svg'
-import symbol from '../../../assets/droptracker-simbolo.svg'
+import wordmark from '../../../backend/assets/droptracker-escuro.svg'
+import symbol from '../../../backend/assets/droptracker-simbolo.svg'
 
 export function Brand() {
   return <div className="brand">

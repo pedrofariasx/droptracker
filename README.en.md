@@ -6,6 +6,8 @@
 
 [Português (Brasil)](README.md) · **English**
 
+Contributing, branch flow, CI, and automated releases: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 **DropTracker** is a self-hosted REST API for tracking e-commerce orders by tracking number. It returns JSON with a consistent shipment status, the latest update, and a delivery timeline. Run it on your own server with Go or Docker Compose. Response messages default to Brazilian Portuguese, with English available through configuration.
 
 The project started as a way to help **dropshipping stores** integrate package tracking directly into their websites. Customers can follow their orders on the store's own tracking page without leaving for a third-party tracking site.
@@ -34,8 +36,10 @@ docker compose up --build
 With Go 1.22 or later, run from the project root:
 
 ```sh
-ADDR=127.0.0.1:18080 go run .
+ADDR=127.0.0.1:18080 go run ./backend
 ```
+
+The Go module remains at the repository root (`go.mod`); the server, services, and tests live under `backend/`.
 
 Either example starts the API at `http://127.0.0.1:18080`. In a separate terminal, replace `YOUR-CODE` with a valid tracking number:
 
@@ -90,7 +94,7 @@ The `.env` file is optional. See [`.env.example`](.env.example) for supported se
 | `TRACKING_LANGUAGE` | `pt-BR` | Brazilian Portuguese (`pt-BR`) or US English (`en-US`) |
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated list of allowed frontend origins |
 | `HOST_PORT` | `18080` | Local port published by Docker Compose |
-| `ADDR` | `127.0.0.1:8080` | Bind address for `go run .`; under Compose the container listens on `0.0.0.0:8080` |
+| `ADDR` | `127.0.0.1:8080` | Bind address for `go run ./backend`; under Compose the container listens on `0.0.0.0:8080` |
 
 Set `TRACKING_LANGUAGE=en-US` for English error messages and customer-facing labels. The setting also controls the language requested from the tracking provider. JSON field names and status identifiers stay the same across languages. The `standard` mode may retain the original provider text if no translation is available.
 

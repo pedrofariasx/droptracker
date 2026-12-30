@@ -6,6 +6,8 @@
 
 **Português (Brasil)** · [English](README.en.md)
 
+Contribuições, branches, CI e releases automáticas: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 O **DropTracker** é uma API REST para rastrear pedidos de e-commerce por código de rastreio. A resposta é em JSON, com status padronizados, último evento e histórico de entrega. Rode com Go ou Docker Compose no seu próprio servidor. Os textos saem em português do Brasil por padrão, com opção de inglês. O [painel administrativo opcional](docs/admin.md) permite acompanhar a operação e gerenciar contas.
 
 O projeto nasceu para ajudar lojas que fazem **dropshipping** a integrar o rastreio de encomendas diretamente no próprio site. Assim, os clientes podem acompanhar o pedido em uma página da loja, sem precisar sair para consultar outro serviço de rastreio.
@@ -34,8 +36,10 @@ docker compose up --build
 Com Go 1.22 ou superior, execute na raiz do projeto:
 
 ```sh
-ADDR=127.0.0.1:18080 go run .
+ADDR=127.0.0.1:18080 go run ./backend
 ```
+
+O módulo Go permanece na raiz (`go.mod`); o servidor, os serviços e os testes ficam em `backend/`.
 
 Nos dois exemplos, a API fica em `http://127.0.0.1:18080`. Em outro terminal, substitua `SEU-CODIGO` por um código de rastreio válido:
 
@@ -90,7 +94,7 @@ O `.env` é opcional. Use [`.env.example`](.env.example) como referência para d
 | `TRACKING_LANGUAGE` | `pt-BR` | Seleciona português do Brasil (`pt-BR`) ou inglês dos EUA (`en-US`) |
 | `CORS_ALLOWED_ORIGINS` | vazio | Lista de origens do frontend, separadas por vírgula |
 | `HOST_PORT` | `18080` | Porta local publicada pelo Docker Compose |
-| `ADDR` | `127.0.0.1:8080` | Endereço de escuta para `go run .`; no Compose, o contêiner usa `0.0.0.0:8080` |
+| `ADDR` | `127.0.0.1:8080` | Endereço de escuta para `go run ./backend`; no Compose, o contêiner usa `0.0.0.0:8080` |
 
 Para responder em inglês, defina `TRACKING_LANGUAGE=en-US` no `.env`. O idioma altera as mensagens de erro, os rótulos de `customer` e o idioma solicitado ao provedor. Os nomes dos campos e os identificadores de status (como `entregue`) permanecem iguais. O modo `standard` pode manter o texto original se não houver tradução disponível no provedor.
 

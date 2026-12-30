@@ -45,9 +45,27 @@ func run() error {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	handler, err := withCORS(routes(cainiaoLookup(client, trackingEndpoint, mode, locale), locale), origins)
+	lookup := cainiaoLookup(client, trackingEndpoint, mode, locale)
+	admin, err := configureAdmin(lookup, mode, locale)
 	if err != nil {
 		return err
+	}
+	var record func(observation)
+	if admin != nil {
+		defer admin.close()
+		record = admin.enqueue
+	}
+	handler, err := withCORS(trackingRoutes(lookup, locale, record), origins)
+	if err != nil {
+		return err
+	}
+	if admin != nil {
+		root := http.NewServeMux()
+		root.Handle("/", handler)
+		root.Handle("GET /t/{token}", admin.publicPage())
+		root.Handle("/admin/api/", admin.api())
+		root.Handle("/admin/", admin.site())
+		handler = root
 	}
 	server := &http.Server{
 		Addr: addr, Handler: handler,
@@ -124,12 +142,27 @@ func (l language) text(pt, en string) string {
 }
 
 func routes(lookup func(context.Context, string) (json.RawMessage, error), locale language) http.Handler {
+	return trackingRoutes(lookup, locale, nil)
+}
+
+func trackingRoutes(lookup func(context.Context, string) (json.RawMessage, error), locale language, record func(observation)) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /rastreio/{codigo}", func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		obs := observation{source: "public", status: http.StatusOK}
+		if record != nil {
+			defer func() {
+				if obs.status != 0 {
+					obs.elapsed = time.Since(start)
+					record(obs)
+				}
+			}()
+		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Content-Language", string(locale))
 		w.Header().Set("Cache-Control", "no-store")
 		fail := func(status int, message string) {
+			obs.status = status
 			w.WriteHeader(status)
 			_ = json.NewEncoder(w).Encode(map[string]string{"erro": message})
 		}
@@ -146,6 +179,7 @@ func routes(lookup func(context.Context, string) (json.RawMessage, error), local
 		result, err := lookup(r.Context(), code)
 		switch {
 		case errors.Is(err, context.Canceled):
+			obs.status = 0
 			return
 		case errors.Is(err, context.DeadlineExceeded):
 			fail(http.StatusGatewayTimeout, locale.text("o serviço de rastreio não respondeu a tempo", "the tracking service did not respond in time"))
@@ -156,6 +190,7 @@ func routes(lookup func(context.Context, string) (json.RawMessage, error), local
 			fail(http.StatusBadGateway, locale.text("serviço de rastreio indisponível ou resposta inesperada", "tracking service unavailable or unexpected response"))
 		default:
 			_, _ = w.Write(result)
+			obs.summary = result
 		}
 	})
 	return mux

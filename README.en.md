@@ -17,7 +17,7 @@ The project started as a way to help **dropshipping stores** integrate package t
 - **Integrate against one JSON format:** consume a consistent response without parsing the tracking provider's raw payload.
 - **Show the right level of detail:** choose the full tracking history or a customer-facing timeline with preparation, dispatch, and delivery milestones. Brazilian cities appear when the provider identifies the location of a qualifying event at the destination.
 - **Compare timestamps across time zones:** events are deduplicated and sorted newest first, with UTC timestamps in RFC 3339 format.
-- **Host it yourself:** run with Go or Docker Compose. Tracking requires no browser, cookies, or third-party Go dependencies.
+- **Host it yourself:** run with Go or Docker Compose. Public tracking requires no browser or cookies.
 
 ## Quick start
 
@@ -117,7 +117,7 @@ List exact **frontend origins**, including the scheme and port when applicable, 
 
 On EasyPanel or behind another reverse proxy, build the [Dockerfile](Dockerfile), terminate HTTPS at the proxy, and forward traffic to the container over **HTTP on port `8080`**. Port `18080` is only the default local port published by [Docker Compose](docker-compose.yml).
 
-The service depends on the upstream tracking provider and does not include authentication. If you need restricted access, configure authentication and rate limiting at the proxy before exposing the API.
+The service depends on the upstream tracking provider. The public tracking route remains unauthenticated even when the optional [admin console](docs/admin.md) is enabled. If you need restricted public tracking, configure authentication and rate limiting at the proxy before exposing the API.
 
 ## Development
 

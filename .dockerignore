@@ -1,4 +1,14 @@
 *
 !Dockerfile
 !go.mod
+!go.sum
 !*.go
+!admin/
+!admin/**
+!assets/
+!assets/droptracker-app.svg
+!assets/droptracker-escuro.svg
+!assets/droptracker-simbolo.svg
+admin/dist/
+admin/node_modules/
+admin/.env*

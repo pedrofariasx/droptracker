@@ -6,7 +6,7 @@
 
 **Português (Brasil)** · [English](README.en.md)
 
-O **DropTracker** é uma API REST para rastrear pedidos de e-commerce por código de rastreio. A resposta é em JSON, com status padronizados, último evento e histórico de entrega. Rode com Go ou Docker Compose no seu próprio servidor. Os textos saem em português do Brasil por padrão, com opção de inglês.
+O **DropTracker** é uma API REST para rastrear pedidos de e-commerce por código de rastreio. A resposta é em JSON, com status padronizados, último evento e histórico de entrega. Rode com Go ou Docker Compose no seu próprio servidor. Os textos saem em português do Brasil por padrão, com opção de inglês. O [painel administrativo opcional](docs/admin.md) permite acompanhar a operação e gerenciar contas.
 
 O projeto nasceu para ajudar lojas que fazem **dropshipping** a integrar o rastreio de encomendas diretamente no próprio site. Assim, os clientes podem acompanhar o pedido em uma página da loja, sem precisar sair para consultar outro serviço de rastreio.
 
@@ -17,7 +17,7 @@ O projeto nasceu para ajudar lojas que fazem **dropshipping** a integrar o rastr
 - **Integre uma vez:** consuma um formato JSON próprio, sem interpretar o esquema bruto do provedor de rastreio.
 - **Mostre o que importa ao cliente:** escolha entre o histórico completo e uma linha do tempo de preparação, envio e entrega, com cidades brasileiras quando identificadas em etapas no destino.
 - **Compare datas sem lidar com fusos:** os eventos são ordenados do mais recente ao mais antigo, sem duplicatas, com datas em UTC no formato RFC 3339.
-- **Hospede onde preferir:** use Go ou Docker Compose. A consulta não precisa de navegador, cookies ou dependências externas de Go.
+- **Hospede onde preferir:** use Go ou Docker Compose. A consulta pública não precisa de navegador nem de cookies.
 
 ## Início rápido
 
@@ -116,7 +116,7 @@ Liste as origens exatas do **frontend**, incluindo protocolo e porta quando apli
 
 Para hospedar no EasyPanel ou atrás de outro proxy reverso, use o [Dockerfile](Dockerfile) e encaminhe o domínio público por HTTPS para o contêiner por **HTTP na porta `8080`**. A porta `18080` é apenas a publicação local do [Docker Compose](docker-compose.yml).
 
-O serviço depende da disponibilidade do provedor de rastreio e não oferece autenticação própria. Se precisar restringir o acesso, configure autenticação e limites de requisição no proxy antes de expor a API.
+O serviço depende da disponibilidade do provedor de rastreio. A rota pública de rastreio continua sem autenticação, mesmo com o [painel administrativo](docs/admin.md) habilitado. Se precisar restringir a consulta pública, configure autenticação e limites de requisição no proxy antes de expor a API.
 
 ## Desenvolvimento
 

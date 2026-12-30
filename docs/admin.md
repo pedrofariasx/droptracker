@@ -23,15 +23,17 @@ Sem `ADMIN_ORIGIN`, o painel, seu banco e a coleta ficam desabilitados. Para aut
 
 `ADMIN_DB` e `ADMIN_ASSETS` podem sobrescrever `data/admin.sqlite` e `admin/dist`. Para desenvolvimento com recarga automática, execute `npm --prefix admin run dev`, mantendo o Go na porta `8080` e definindo `ADMIN_ORIGIN=http://127.0.0.1:5173` no Go: `go run ./backend`. Use sempre `127.0.0.1`, sem alternar com `localhost`.
 
-Em produção, configure `ADMIN_ORIGIN=https://painel.example.com` com o domínio real e execute:
+O `docker-compose.yml` é unificado: compila frontend e backend na mesma imagem, executa um serviço e mantém o SQLite no volume `admin-data`. Localmente, o painel fica em `http://127.0.0.1:18080/admin/` por padrão.
+
+Em produção, configure `ADMIN_ORIGIN=https://painel.example.com` e `PUBLIC_BASE_URL=https://rastreio.example.com` com os domínios reais e execute:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.admin.yml up --build -d
+docker compose up --build -d
 ```
 
-O proxy deve terminar TLS e encaminhar `/admin/` e `/admin/api/` no mesmo domínio, sem reescrever `Origin`. O serviço escuta na porta `8080` do contêiner. O volume `admin-data` deve ser persistido e protegido. Use backup consistente do SQLite, valide restauração e configure limites por origem no proxy para acesso público e login. Não publique o arquivo do banco nem habilite cache compartilhado para a API administrativa. Os arquivos estáticos da SPA não contêm segredos; os dados são liberados exclusivamente pela API autenticada.
+O proxy deve terminar TLS e encaminhar `/admin/`, `/admin/api/`, `/t/` e `/rastreio/` ao mesmo serviço, sem reescrever `Origin`. O contêiner escuta na porta `8080`. O Compose publica em loopback por padrão (`HOST_BIND=127.0.0.1`); para acesso via proxy, configure `HOST_BIND=0.0.0.0` junto com firewall e rede restrita. Persista e proteja o volume `admin-data`. Use backups consistentes do SQLite e valide a restauração. Configure limites no proxy e não publique o arquivo do banco nem habilite cache compartilhado para a API administrativa.
 
-Para obter o código inicial no Compose, consulte `docker compose -f docker-compose.yml -f docker-compose.admin.yml logs droptracker` em um terminal privado. Não envie os logs de inicialização para destinos públicos antes de concluir a configuração.
+Para obter o código inicial, consulte `docker compose logs droptracker` em um terminal privado. Não envie os logs de inicialização a destinos públicos antes de concluir a configuração.
 
 ## API Administrativa
 
@@ -113,5 +115,5 @@ go build -o /tmp/droptracker ./backend/
 npm --prefix admin run build
 npm --prefix admin test
 docker compose config -q
-ADMIN_ORIGIN=https://painel.example.com docker compose -f docker-compose.yml -f docker-compose.admin.yml config -q
+ADMIN_ORIGIN=https://painel.example.com PUBLIC_BASE_URL=https://rastreio.example.com docker compose config -q
 ```

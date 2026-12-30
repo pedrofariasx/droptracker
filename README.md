@@ -31,6 +31,8 @@ cd droptracker
 docker compose up --build
 ```
 
+A API fica em `http://127.0.0.1:18080`; o painel está em `http://127.0.0.1:18080/admin/`. Na primeira abertura, crie o administrador com o código de uso único exibido por `docker compose logs droptracker`.
+
 ### Go
 
 Com Go 1.22 ou superior, execute na raiz do projeto:
@@ -86,7 +88,7 @@ Os status possíveis são `coletado`, `em_transito`, `saiu_para_entrega`, `entre
 
 ## Configuração
 
-O `.env` é opcional. Use [`.env.example`](.env.example) como referência para definir apenas as variáveis que quiser alterar. Variáveis do processo têm prioridade sobre o arquivo. Depois de alterar a configuração, reinicie a API ou rode `docker compose up -d` para aplicar as mudanças ao serviço.
+O `.env` é opcional. Use [`.env.example`](.env.example) como referência para definir apenas as variáveis que quiser alterar. Variáveis do processo têm prioridade sobre o arquivo. O Compose constrói e inicia API e painel no mesmo serviço; o SQLite administrativo é persistido no volume `admin-data`. SMTP é opcional. Depois de alterar a configuração, rode `docker compose up -d` para aplicar as mudanças.
 
 | Variável | Padrão | Para que serve |
 | --- | --- | --- |
@@ -94,6 +96,10 @@ O `.env` é opcional. Use [`.env.example`](.env.example) como referência para d
 | `TRACKING_LANGUAGE` | `pt-BR` | Seleciona português do Brasil (`pt-BR`) ou inglês dos EUA (`en-US`) |
 | `CORS_ALLOWED_ORIGINS` | vazio | Lista de origens do frontend, separadas por vírgula |
 | `HOST_PORT` | `18080` | Porta local publicada pelo Docker Compose |
+| `HOST_BIND` | `127.0.0.1` | Interface de bind; use `0.0.0.0` apenas atrás de proxy/firewall |
+| `ADMIN_ORIGIN` | URL local derivada da porta | Origem exata do painel; informe o domínio HTTPS em produção |
+| `PUBLIC_BASE_URL` | `ADMIN_ORIGIN` | Origem pública usada nos links de rastreamento |
+| `SMTP_HOST`, `SMTP_FROM` | vazio | Habilitam monitoramento e notificações por e-mail; veja a [configuração SMTP](docs/admin.md#avisos-por-e-mail) |
 | `ADDR` | `127.0.0.1:8080` | Endereço de escuta para `go run ./backend`; no Compose, o contêiner usa `0.0.0.0:8080` |
 
 Para responder em inglês, defina `TRACKING_LANGUAGE=en-US` no `.env`. O idioma altera as mensagens de erro, os rótulos de `customer` e o idioma solicitado ao provedor. Os nomes dos campos e os identificadores de status (como `entregue`) permanecem iguais. O modo `standard` pode manter o texto original se não houver tradução disponível no provedor.

@@ -55,11 +55,6 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose config -q
 
-      - name: Validate administrative Compose configuration
-        env:
-          ADMIN_ORIGIN: https://panel.example.com
-        run: docker compose -f docker-compose.yml -f docker-compose.admin.yml config -q
-
       - name: Build production image
         run: docker compose build
 

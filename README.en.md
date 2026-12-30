@@ -31,6 +31,8 @@ cd droptracker
 docker compose up --build
 ```
 
+The API is at `http://127.0.0.1:18080`; the admin panel is at `http://127.0.0.1:18080/admin/`. On first use, create the administrator with the one-time code printed by `docker compose logs droptracker`.
+
 ### Go
 
 With Go 1.22 or later, run from the project root:
@@ -86,7 +88,7 @@ Possible status identifiers are `coletado` (picked up), `em_transito` (in transi
 
 ## Configuration
 
-The `.env` file is optional. See [`.env.example`](.env.example) for supported settings. Process environment variables override file values. After changing configuration, restart the API or run `docker compose up -d` to apply changes to the service.
+The `.env` file is optional. See [`.env.example`](.env.example) for supported settings. Process environment variables override file values. Docker Compose builds and runs the API and admin panel in one service; admin SQLite data persists in the `admin-data` volume. SMTP is optional. After changing configuration, run `docker compose up -d` to apply changes.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -94,6 +96,10 @@ The `.env` file is optional. See [`.env.example`](.env.example) for supported se
 | `TRACKING_LANGUAGE` | `pt-BR` | Brazilian Portuguese (`pt-BR`) or US English (`en-US`) |
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated list of allowed frontend origins |
 | `HOST_PORT` | `18080` | Local port published by Docker Compose |
+| `HOST_BIND` | `127.0.0.1` | Bind interface; use `0.0.0.0` only behind a proxy/firewall |
+| `ADMIN_ORIGIN` | Local URL derived from the port | Exact admin origin; set the HTTPS domain in production |
+| `PUBLIC_BASE_URL` | `ADMIN_ORIGIN` | Public origin used in tracking links |
+| `SMTP_HOST`, `SMTP_FROM` | empty | Enable monitoring and email notifications; see the [SMTP setup](docs/admin.md#avisos-por-e-mail) |
 | `ADDR` | `127.0.0.1:8080` | Bind address for `go run ./backend`; under Compose the container listens on `0.0.0.0:8080` |
 
 Set `TRACKING_LANGUAGE=en-US` for English error messages and customer-facing labels. The setting also controls the language requested from the tracking provider. JSON field names and status identifiers stay the same across languages. The `standard` mode may retain the original provider text if no translation is available.

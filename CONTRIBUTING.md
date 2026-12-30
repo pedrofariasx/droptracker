@@ -32,3 +32,5 @@ npm --prefix admin run build
 docker compose config -q
 docker compose build
 ```
+
+Docker Compose builds and runs the Go API and compiled admin SPA in one service. The admin SQLite database is persisted in the `admin-data` volume. SMTP is optional.

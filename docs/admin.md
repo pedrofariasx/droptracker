@@ -37,7 +37,7 @@ Para obter o código inicial, consulte `docker compose logs droptracker` em um t
 
 ## API Administrativa
 
-O prefixo é `/admin/api/`. Escreva JSON com `Content-Type: application/json` quando houver corpo; gravações exigem o cabeçalho `Origin` exato. Sessões têm TTL de oito horas; o cookie é HttpOnly, SameSite Strict e Secure em HTTPS. Somente loopback aceita HTTP. Logout e mudanças de privilégios revogam sessões, e o backend verifica o perfil a cada chamada. O login tem limite global por processo; use também limitação por origem no proxy.
+O prefixo é `/admin/api/`. Escreva JSON com `Content-Type: application/json` quando houver corpo; gravações validam o cabeçalho `Origin`. Em HTTP local, `127.0.0.1`, `localhost` e `[::1]` são aliases aceitos somente na porta configurada. Em produção HTTPS, a origem continua exata. Sessões têm TTL de oito horas; o cookie é HttpOnly, SameSite Strict e Secure em HTTPS. Logout e mudanças de privilégios revogam sessões, e o backend verifica o perfil a cada chamada. O login tem limite global por processo; use também limitação por origem no proxy.
 
 | Método e caminho | Perfil mínimo | Comportamento |
 | --- | --- | --- |

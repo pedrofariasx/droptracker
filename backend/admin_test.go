@@ -162,6 +162,30 @@ func TestAdminWorkflow(t *testing.T) {
 	call("GET", "tracking/TRACK-01", "", owner, "", 200)
 }
 
+func TestLoopbackOriginAliases(t *testing.T) {
+	a := &adminServer{origin: "http://127.0.0.1:8090"}
+	for _, tc := range []struct {
+		origin string
+		allow  bool
+	}{
+		{"http://127.0.0.1:8090", true},
+		{"http://localhost:8090", true},
+		{"http://[::1]:8090", true},
+		{"http://127.0.0.1:8080", false},
+		{"https://localhost:8090", false},
+		{"http://example.com:8090", false},
+		{"http://127.0.0.1.evil.example:8090", false},
+	} {
+		if got := a.allowsOrigin(tc.origin); got != tc.allow {
+			t.Errorf("allowsOrigin(%q) = %t, want %t", tc.origin, got, tc.allow)
+		}
+	}
+	a.origin = "https://panel.example.com"
+	if a.allowsOrigin("https://localhost:8090") || a.allowsOrigin("https://other.example.com") {
+		t.Fatal("production origins must stay exact")
+	}
+}
+
 func TestTrackingTelemetryPreservesPublicResponse(t *testing.T) {
 	result := json.RawMessage(`{"codigo":"TRACK-01","status":"entregue","eventos":[]}`)
 	var items []observation

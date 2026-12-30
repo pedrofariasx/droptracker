@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -75,6 +76,36 @@ func validateOrigin(raw, name string) (bool, error) {
 		return false, fmt.Errorf("%s exige HTTPS fora de loopback", name)
 	}
 	return secure, nil
+}
+
+func (a *adminServer) allowsOrigin(raw string) bool {
+	if raw == a.origin {
+		return true
+	}
+	configured, _ := url.Parse(a.origin)
+	request, err := url.Parse(raw)
+	if err != nil || configured == nil || request == nil || configured.Scheme != "http" || request.Scheme != "http" || request.User != nil {
+		return false
+	}
+	loopbackHost := func(host string) bool {
+		host = strings.TrimSuffix(strings.ToLower(host), ".")
+		if host == "localhost" || host == "[::1]" || host == "::1" {
+			return true
+		}
+		ip := net.ParseIP(host)
+		return ip != nil && ip.IsLoopback()
+	}
+	if !loopbackHost(configured.Hostname()) || !loopbackHost(request.Hostname()) {
+		return false
+	}
+	configuredPort, requestPort := configured.Port(), request.Port()
+	if configuredPort == "" {
+		configuredPort = "80"
+	}
+	if requestPort == "" {
+		requestPort = "80"
+	}
+	return configuredPort == requestPort && (request.Hostname() == configured.Hostname() || (request.Hostname() == "localhost" || request.Hostname() == "127.0.0.1" || request.Hostname() == "::1") && (configured.Hostname() == "localhost" || configured.Hostname() == "127.0.0.1" || configured.Hostname() == "::1"))
 }
 
 func configureAdmin(lookup lookupFunc, mode string, locale language) (*adminServer, error) {

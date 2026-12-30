@@ -67,7 +67,7 @@ func (a *adminServer) api() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Origin") != a.origin {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !a.allowsOrigin(r.Header.Get("Origin")) {
 			problem(w, 403, "Origem não autorizada.")
 			return
 		}
